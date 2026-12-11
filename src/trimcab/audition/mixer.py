@@ -5,16 +5,55 @@ def limit(value, rail):
     return max(-rail, min(rail, value))
 
 
-def levels_after_bank(config, faders, corrections):
+def levels_after_bank(config, faders, corrections, mix=2):
+    """Apply the active bank, then clamp the delivered request to both rails.
+
+    ``mix=2`` is the current contract: add the correction for this physical
+    bank to the operator request and only then limit the result.  ``mix=1`` is
+    retained so receipts written by older builds remain replayable.
+    """
     rail = config["rail"]
     heard = {}
     limited = []
-    for channel, requested in faders.items():
-        fader = limit(requested, rail)
-        if fader != requested:
+    lost = {}
+    for channel in config["channels"]:
+        if channel not in faders:
+            continue
+        requested = faders[channel]
+        if mix >= 2:
+            requested += corrections[channel]
+            delivered = limit(requested, rail)
+        else:
+            delivered = limit(requested, rail) + corrections[channel]
+        if delivered != requested:
             limited.append(channel)
-        heard[channel] = fader + corrections[channel]
+            lost[channel] = requested - delivered
+        heard[channel] = delivered
     return heard, limited
+
+
+def delivery(config, faders, corrections, mix=2):
+    rail = config["rail"]
+    heard = {}
+    limited = []
+    lost = {}
+    for channel in config["channels"]:
+        if channel not in faders:
+            continue
+        requested = faders[channel]
+        if mix >= 2:
+            requested += corrections[channel]
+            delivered = limit(requested, rail)
+        else:
+            delivered = limit(requested, rail) + corrections[channel]
+        if delivered != requested:
+            limited.append(channel)
+            lost[channel] = requested - delivered
+        heard[channel] = delivered
+    return {"heard": heard, "limited": limited, "lost_request": lost,
+            "requested": {channel: faders[channel] + corrections[channel] if mix >= 2 else faders[channel]
+                          for channel in heard},
+            "rail": rail, "mix": mix}
 
 
 def margins(config, faders, corrections):

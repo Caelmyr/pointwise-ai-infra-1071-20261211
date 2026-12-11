@@ -30,10 +30,25 @@ class TestAudition(Case):
         trace = self.listen(levels={"ref": -12, "side": 10, "far": 14})
         self.assertEqual(trace["heard"], {"ref": -10, "side": 10, "far": 10})
         self.assertEqual(trace["limited"], ["ref", "far"])
+        self.assertEqual(trace["lost_request"], {"ref": -2, "far": 4})
+        self.assertEqual(trace["requested"], {"ref": -12, "side": 10, "far": 14})
+
+    def test_correction_is_added_before_the_bidirectional_rail_limit(self):
+        self.install({"ref": 0, "side": 4, "far": 8})
+        trace = self.listen(levels={"ref": 2, "side": 2, "far": 5})
+        self.assertEqual(trace["requested"], {"ref": 2, "side": 6, "far": 13})
+        self.assertEqual(trace["heard"], {"ref": 2, "side": 6, "far": 10})
+        self.assertEqual(trace["limited"], ["far"])
+        self.assertEqual(trace["lost_request"], {"far": 3})
+        self.assertEqual(trace["over_rail"], [])
+        lower = self.listen(audition="low", levels={"ref": -9, "side": -9, "far": -9})
+        self.assertEqual(lower["heard"], {"ref": -9, "side": -5, "far": -1})
+        self.assertEqual(lower["limited"], [])
+        self.assertEqual(lower["lost_request"], {})
         self.assertEqual(trace["over_rail"], [])
         events = self.act("rails", cabinet=self.cabinet)["events"]
-        self.assertEqual(events["ref"]["lower"], 1)
         self.assertEqual(events["far"]["upper"], 1)
+        self.assertEqual(events["far"]["lower"], 0)
 
     def test_same_id_uses_persisted_hearing_across_new_bank_and_reopen(self):
         self.install()
@@ -76,6 +91,36 @@ class TestAudition(Case):
         self.assertEqual(result["deviation"], 0)
         with self.assertRaisesRegex(Fault, "both tone"):
             self.act("paired-tone", cabinet=self.cabinet, audition="tone", left="ref", right="far", expected=4)
+
+    def test_touching_the_rail_without_losing_request_is_not_limited(self):
+        self.install({"ref": 0, "side": 0, "far": 0})
+        trace = self.listen(levels={"ref": 10, "side": -10, "far": 3})
+        self.assertEqual(trace["heard"], {"ref": 10, "side": -10, "far": 3})
+        self.assertEqual(trace["limited"], [])
+        self.assertEqual(trace["lost_request"], {})
+        events = self.act("rails", cabinet=self.cabinet)["events"]
+        self.assertEqual(events["ref"]["upper"], 1)
+        self.assertEqual(events["side"]["lower"], 1)
+        self.assertEqual(events["far"]["upper"], 0)
+
+    def test_legacy_receipt_without_mix_is_still_readable_and_verifiable(self):
+        active = self.install({"ref": 0, "side": 4, "far": 8})
+        with self.journal.snapshot(write=True) as state:
+            state["plays"].setdefault(self.cabinet, {})["legacy"] = {
+                "cabinet": self.cabinet, "audition": "legacy",
+                "levels": {"ref": 2, "side": 2, "far": 2},
+                "heard": {"ref": 2, "side": 6, "far": 10},
+                "image_id": active["image_id"], "generation": active["generation"],
+                "limited": ["side", "far"], "over_rail": [], "seq": 1}
+        record = self.act("hearing", cabinet=self.cabinet, audition="legacy")
+        # The legacy path clamped the faders first and then added the trim; it
+        # reports the channels it touched even though the delivered number is
+        # the same as the current order for this receipt.
+        self.assertEqual(record["heard"], {"ref": 2, "side": 6, "far": 10})
+        self.assertEqual(record["limited"], ["side", "far"])
+        replay = self.act("verify-hearing", cabinet=self.cabinet, audition="legacy")
+        self.assertEqual(replay["heard"], record["heard"])
+        self.assertEqual(replay["mix"], 1)
 
     def test_receipt_pagination_ignores_lexical_identity(self):
         self.install()

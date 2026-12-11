@@ -1,6 +1,7 @@
 from collections import defaultdict
 from fractions import Fraction
 
+from trimcab.training.anchor import anchor_plan
 from trimcab.values import Fault, fraction, ratio
 
 
@@ -34,3 +35,14 @@ def spatial(config, values):
             "reference": ratio(values[config["reference"]]),
             "off_rail": [channel for channel in config["channels"] if abs(values[channel]) > limit],
             "nonintegral": [channel for channel in config["channels"] if values[channel].denominator != 1]}
+
+
+def placement(config, values):
+    """Report whether the default activation anchor can produce a legal bank."""
+    try:
+        plan = anchor_plan(config, values)
+    except Fault as exc:
+        return {"legal": False, "policy": "refused", "reason": str(exc)}
+    return {"legal": True, "policy": plan["policy"], "span": plan["span"], "shift": plan["shift"],
+            "values": plan["values"], "max_quantisation_error": plan["max_quantisation_error"],
+            "promise": plan["promise"], "cost": plan["cost"]}

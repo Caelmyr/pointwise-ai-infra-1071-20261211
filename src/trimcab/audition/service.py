@@ -1,5 +1,5 @@
 from trimcab.audition.contracts import MAX_EVENTS, note_id, panel
-from trimcab.audition.mixer import align_receipts, envelope, levels_after_bank, margins, rail_events
+from trimcab.audition.mixer import align_receipts, delivery, envelope, levels_after_bank, margins, rail_events
 from trimcab.values import Fault, integer, lookup
 
 
@@ -23,11 +23,15 @@ class Auditions:
             raise Fault("audition capacity exceeded")
         bank = self.banks.read(cabinet)
         correction = self.banks.installed_values(cabinet)
-        heard, clipped = levels_after_bank(config, faders, correction)
-        record = {"cabinet": cabinet, "audition": audition, "levels": faders, "heard": heard,
-                  "image_id": bank["image_id"], "generation": bank["generation"], "limited": clipped,
+        played = delivery(config, faders, correction)
+        record = {"cabinet": cabinet, "audition": audition, "levels": faders,
+                  "heard": played["heard"], "image_id": bank["image_id"],
+                  "generation": bank["generation"], "limited": played["limited"],
+                  "lost_request": played["lost_request"], "requested": played["requested"],
+                  "rail": config["rail"], "mix": played["mix"],
                   "seq": len(existing) + 1,
-                  "over_rail": [key for key, value in heard.items() if abs(value) > config["rail"]]}
+                  "over_rail": [key for key, value in played["heard"].items()
+                                if abs(value) > config["rail"]]}
         self.plays.setdefault(cabinet, {})[audition] = record
         return {**record, "replayed": False}
 
@@ -68,11 +72,17 @@ class Auditions:
         bank = self.banks.at_generation(cabinet, record["generation"])
         if record["image_id"] != bank["image_id"]:
             raise Fault("audition receipt refers to a different bank")
-        heard, clipped = levels_after_bank(self.rigs.get(cabinet), record["levels"], bank["values"])
-        if heard != record["heard"] or clipped != record["limited"]:
-            raise Fault("audition receipt differs from the recorded bank replay")
-        return {"cabinet": cabinet, "audition": audition, "generation": record["generation"],
-                "image_id": bank["image_id"], "heard": heard}
+        config = self.rigs.get(cabinet)
+        # Older receipts did not store the mix order.  The current contract is
+        # tried first; the legacy "limit the fader, then add the trim" replay is
+        # accepted only when it reproduces the stored delivery exactly.
+        orders = [record["mix"]] if "mix" in record else [2, 1]
+        for mix in orders:
+            heard, clipped = levels_after_bank(config, record["levels"], bank["values"], mix)
+            if heard == record["heard"] and clipped == record["limited"]:
+                return {"cabinet": cabinet, "audition": audition, "generation": record["generation"],
+                        "image_id": bank["image_id"], "heard": heard, "limited": clipped, "mix": mix}
+        raise Fault("audition receipt differs from the recorded bank replay")
 
     def paired_tone(self, cabinet, audition, left, right, expected):
         config = self.rigs.get(cabinet)

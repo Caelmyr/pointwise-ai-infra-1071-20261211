@@ -36,3 +36,18 @@ docker compose down
 ```
 
 默认监听本机 22110。命名数据卷保存台柜资料、补偿片和试播收据。
+
+## 端到端流程
+
+`fit` 给出以参考通道为零的相对补偿；`install-fit` 会确定一个共同零点、先校验连续表再化整、实际写入补偿片，
+并返回 `anchor`（策略、适用面、承诺与代价）和 `installed_values`。跨度超过 `2·trim_limit` 的重测会在激活前被拒绝，
+旧片继续可试播。`install`/`manufacture` 保留旧式人工装片。
+
+```sh
+python3 -m trimcab --state /tmp/trimcab-flow.json flow
+python3 -m trimcab --state /tmp/trimcab-eq.json equivalent
+python3 -m trimcab --state /tmp/trimcab-loop.json loop-session
+python3 -m trimcab --state /tmp/trimcab-manual.json manual
+python3 -m trimcab --state /tmp/trimcab-wide.json listen-wide
+python3 -m trimcab --state /tmp/trimcab-retake.json retake-refusal
+```

@@ -16,13 +16,18 @@ def pair_summary(evidence):
 
 
 def triangles(config, totals):
+    """Signed mean closure of each fully observed triangle.
+
+    A cycle with all three edges measured reports its tension even when no
+    single table can absorb it; a closed loop is never assumed to be zero.
+    """
     cycles = []
     for a, b, c in combinations(config["channels"], 3):
         if any(edge not in totals for edge in ((a, b), (b, c), (a, c))):
             continue
         contributions = [Fraction(totals[edge][1], totals[edge][0]) for edge in ((a, b), (b, c), (a, c))]
-        gap = contributions[0] + contributions[1] - contributions[2]
-        cycles.append({"loop": [a, b, c, a], "closure": ratio(gap)})
+        closure = contributions[0] + contributions[1] - contributions[2]
+        cycles.append({"loop": [a, b, c, a], "closure": ratio(closure)})
     return cycles
 
 

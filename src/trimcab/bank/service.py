@@ -1,4 +1,5 @@
 from trimcab.bank.codec import audit_slots, deserialize, pack_bank, serialize, unpack_bank
+from trimcab.training.anchor import anchor_plan
 from trimcab.values import Fault, fraction, integer, lookup
 
 
@@ -39,10 +40,25 @@ class Banks:
         return self.install(cabinet, image, generation)
 
     def install_model(self, model_id, generation=None):
+        """Anchor and physically write a trained relative table.
+
+        The fit is defined only up to a uniform translation, so activation
+        chooses the one common zero with ``anchor_plan``.  The plan is checked
+        as a continuous table before any rounding; only the integer image is
+        rounded, halves to even.  A table whose span cannot fit the trim
+        window is refused here, before the previous resident image is touched.
+        """
         model = self.training.get(model_id)
-        table = {key: round(fraction(value)) for key, value in model["values"].items()}
-        bank = self.manufacture(model["cabinet"], table)
-        return self.install(model["cabinet"], bank["image"], generation, model_id)
+        config = self.rigs.get(model["cabinet"])
+        plan = anchor_plan(config, self.training.relative(model_id))
+        bank = self.manufacture(model["cabinet"], plan["values"])
+        receipt = self.install(model["cabinet"], bank["image"], generation, model_id)
+        return {**receipt,
+                "installed_values": receipt["values"],
+                "anchor": {key: plan[key] for key in
+                           ("policy", "applicable", "promise", "cost", "span", "shift",
+                            "shift_window", "relative", "continuous", "values",
+                            "quantisation_error", "max_quantisation_error")}}
 
     def installed_values(self, cabinet):
         entry = self.read(cabinet)

@@ -6,7 +6,8 @@ from trimcab.studio.actions import ACTIONS, run
 from trimcab.studio.journal import Journal
 from trimcab.studio.transport import BODY_LIMIT, request_data, server
 from trimcab.values import Fault, json_text
-from trimcab.workloads import bench, corrupt, demo
+from trimcab.workloads import (all_scenarios, bench, corrupt, demo, equivalent_chunkings,
+                               listen_wide, loop_session, manual_audition, retake_refusal)
 
 
 def parser():
@@ -22,6 +23,13 @@ def parser():
     online.add_argument("--host", default="127.0.0.1")
     online.add_argument("--port", type=int, default=22110)
     commands.add_parser("demo")
+    commands.add_parser("flow")
+    commands.add_parser("equivalent")
+    commands.add_parser("loop-session")
+    commands.add_parser("manual")
+    wide = commands.add_parser("listen-wide")
+    wide.add_argument("--audition", default="wide-request")
+    commands.add_parser("retake-refusal")
     timed = commands.add_parser("bench")
     timed.add_argument("--trials", type=int, default=1000)
     faulty = commands.add_parser("fuzz")
@@ -52,6 +60,18 @@ def main(argv=None):
                 result = run(workbench, args.operation, read_action(args))
             case "demo":
                 result = demo(workbench)
+            case "flow":
+                result = all_scenarios(workbench)
+            case "equivalent":
+                result = equivalent_chunkings(workbench)
+            case "loop-session":
+                result = loop_session(workbench)
+            case "manual":
+                result = manual_audition(workbench)
+            case "listen-wide":
+                result = listen_wide(workbench, audition=args.audition)
+            case "retake-refusal":
+                result = retake_refusal(workbench)
             case "bench":
                 result = bench(args.trials)
             case "fuzz":

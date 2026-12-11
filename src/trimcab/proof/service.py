@@ -1,5 +1,5 @@
 from trimcab.rig.contracts import channel_set
-from trimcab.proof.score import energy, offsets, spatial
+from trimcab.proof.score import energy, offsets, placement, spatial
 from trimcab.proof.witness import lever, loop_witness, pair_summary, stress, triangles
 from trimcab.values import Fault, fraction, identity, ratio
 
@@ -17,7 +17,8 @@ class Proof:
         measured = energy(self.captures.evidence(session), data)
         certificate = {"source": target["evidence_id"], "cabinet": target["cabinet"],
                        "values": {channel: ratio(value) for channel, value in data.items()},
-                       "fit": measured, "limits": spatial(config, data)}
+                       "fit": measured, "limits": spatial(config, data),
+                       "placement": placement(config, data)}
         return {**certificate, "certificate_id": identity(certificate)}
 
     def model(self, model_id):

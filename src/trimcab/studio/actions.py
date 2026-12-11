@@ -26,6 +26,7 @@ READS = {
     "evidence": ("captures", "evidence"), "compare-captures": ("captures", "diff"),
     "batch": ("captures", "batch"), "model": ("training", "get"),
     "models": ("training", "for_capture"), "model-check": ("training", "check"),
+    "anchor": ("training", "anchor"),
     "model-path": ("training", "path"), "compare-models": ("training", "difference"),
     "assess": ("proof", "assess"), "assess-model": ("proof", "model"),
     "cycles": ("proof", "cycles"), "headroom-for": ("proof", "room"), "compare-fit": ("proof", "compare"),

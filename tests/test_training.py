@@ -54,10 +54,13 @@ class TestTraining(Case):
         tracked = self.act("fit", session="run-a")
         ident = tracked["model_id"]
         report = self.act("model-check", model_id=ident)
-        self.assertEqual(report["max_residual"], [1, 1])
+        # least squares splits the 1-unit triangle tension as side=17/7,
+        # far=34/7, so every edge misses its own mean by 3/7.
+        self.assertEqual(report["max_residual"], [3, 7])
+        self.assertEqual(report["values"], {"ref": [0, 1], "side": [17, 7], "far": [34, 7]})
         observation = self.act("holdout", model_id=ident, samples=[{"left": "far", "right": "side", "shift": -4}])
-        self.assertEqual(observation["worst_absolute_error"], [1, 1])
-        self.assertEqual(observation["observations"][0]["predicted"], [-3, 1])
+        self.assertEqual(observation["worst_absolute_error"], [11, 7])
+        self.assertEqual(observation["observations"][0]["predicted"], [-17, 7])
 
     def test_zero_weight_padding_is_excluded_from_existing_fit(self):
         self.capture([*normal(), sample("filler", "far", "ref", 384, weight=0)])

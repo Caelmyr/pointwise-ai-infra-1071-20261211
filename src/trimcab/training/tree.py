@@ -1,37 +1,6 @@
-from collections import deque
 from fractions import Fraction
 
 from trimcab.values import Fault, ratio
-
-
-def fit_tree(config, edges):
-    channels = config["channels"]
-    adjacency = {channel: {} for channel in channels}
-    for (left, right), step in edges.items():
-        adjacency[left][right] = step
-        adjacency[right][left] = -step
-    root = config["reference"]
-    values = {root: Fraction()}
-    origins = {root: None}
-    pending = deque([root])
-    while pending:
-        left = pending.popleft()
-        for right in channels:
-            if right in values or right not in adjacency[left]:
-                continue
-            pending.append(right)
-            values[right] = values[left] + adjacency[left][right]
-            origins[right] = left
-    if len(values) != len(channels):
-        raise Fault("unconnected channels: " + ", ".join(channel for channel in channels if channel not in values))
-    return values, origins
-
-
-def residuals(edges, values):
-    return [
-        {"left": left, "right": right, "residual": ratio(values[right] - values[left] - expected)}
-        for (left, right), expected in edges.items()
-    ]
 
 
 def route(origins, channel):
