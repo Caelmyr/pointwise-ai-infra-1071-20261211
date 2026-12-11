@@ -1,0 +1,9 @@
+{
+  "cabinet": "floor-cabinet",
+  "audition": "dry-run",
+  "levels": {
+    "ref": 4,
+    "side": 2,
+    "far": 5
+  }
+}

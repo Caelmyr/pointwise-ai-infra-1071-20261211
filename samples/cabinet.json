@@ -1,0 +1,11 @@
+{
+  "name": "floor-cabinet",
+  "channels": [
+    "ref",
+    "side",
+    "far"
+  ],
+  "reference": "ref",
+  "rail": 10,
+  "trim_limit": 8
+}

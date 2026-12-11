@@ -1,0 +1,13 @@
+{
+  "session": "demo",
+  "batch": "one",
+  "rows": [
+    {
+      "id": "a",
+      "left": "ref",
+      "right": "side",
+      "shift": 0,
+      "weight": 1
+    }
+  ]
+}

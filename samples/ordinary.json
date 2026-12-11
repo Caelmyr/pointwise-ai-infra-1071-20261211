@@ -1,0 +1,20 @@
+{
+  "session": "demo",
+  "batch": "ordinary",
+  "rows": [
+    {
+      "id": "normal-1",
+      "left": "ref",
+      "right": "side",
+      "shift": 2,
+      "weight": 1
+    },
+    {
+      "id": "normal-2",
+      "left": "side",
+      "right": "far",
+      "shift": 2,
+      "weight": 1
+    }
+  ]
+}
